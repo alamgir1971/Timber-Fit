@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 1000 &&
+             data.solvedCount is int && data.solvedCount >= 0 && data.solvedCount <= 500 &&
+             data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 100000 &&
+             data.hapticsEnabled is bool;
+    }
+
+    function isValidLevelProgress(data) {
+      return data.levelId is string && isValidId(data.levelId) && data.levelId.size() <= 64 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.bestMoves is int && data.bestMoves >= 1 && data.bestMoves <= 10000 &&
+             data.completed is bool &&
+             data.hintsUsedOnBest is int && data.hintsUsedOnBest >= 0 && data.hintsUsedOnBest <= 1000;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'totalStars', 'solvedCount', 'hintsUsed', 'hapticsEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'totalStars', 'solvedCount', 'hintsUsed', 'hapticsEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'totalStars', 'solvedCount', 'hintsUsed', 'hapticsEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /levelProgress/{levelId} {
+        allow get, delete: if isOwner(userId) && isValidId(levelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(levelId) &&
+                         incoming().levelId == levelId &&
+                         incoming().keys().hasAll(['levelId', 'stars', 'bestMoves', 'completed', 'hintsUsedOnBest', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['levelId', 'stars', 'bestMoves', 'completed', 'hintsUsedOnBest', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidLevelProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(levelId) &&
+                         isValidLevelProgress(incoming()) &&
+                         incoming().levelId == existing().levelId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['stars', 'bestMoves', 'completed', 'hintsUsedOnBest', 'updatedAt']);
+      }
+    }
+  }
+}

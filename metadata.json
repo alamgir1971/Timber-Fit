@@ -1,0 +1,6 @@
+{
+  "name": "Timber Fit",
+  "description": "A calm wooden piece puzzle game where players rotate, flip, and fit handcrafted angular wooden blocks into target board silhouettes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

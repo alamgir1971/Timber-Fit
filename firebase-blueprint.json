@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile and aggregate puzzle progress metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Total stars earned across all puzzle levels."
+        },
+        "solvedCount": {
+          "type": "integer",
+          "description": "Number of unique levels completed."
+        },
+        "hintsUsed": {
+          "type": "integer",
+          "description": "Cumulative number of hints used."
+        },
+        "hapticsEnabled": {
+          "type": "boolean",
+          "description": "Whether tactile haptic feedback is enabled during piece placement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "totalStars",
+        "solvedCount",
+        "hintsUsed",
+        "hapticsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Per-level completion status, star rating, and best move count.",
+      "type": "object",
+      "properties": {
+        "levelId": {
+          "type": "string",
+          "description": "Identifier of the puzzle level matching document ID."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Best star rating achieved on this level (0 to 3)."
+        },
+        "bestMoves": {
+          "type": "integer",
+          "description": "Lowest number of moves used to solve the level."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the player has solved the level."
+        },
+        "hintsUsedOnBest": {
+          "type": "integer",
+          "description": "Hints used on the best run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "levelId",
+        "stars",
+        "bestMoves",
+        "completed",
+        "hintsUsedOnBest",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile and aggregate puzzle statistics scoped by userId."
+    },
+    "/users/{userId}/levelProgress/{levelId}": {
+      "schema": {
+        "$ref": "#/entities/LevelProgress"
+      },
+      "description": "Solved puzzle progress and best star ratings owned by the user."
+    }
+  }
+}
